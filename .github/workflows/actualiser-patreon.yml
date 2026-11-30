@@ -25,14 +25,17 @@ jobs:
           PATREON_ACCESS_TOKEN: ${{ secrets.PATREON_ACCESS_TOKEN }}
         run: python scripts/maj_patreon.py
 
+      - name: Tester le basculement Patreon vers Podbean
+        run: python scripts/stabiliser_catalogue.py --autotest
+
       - name: Verifier la protection du catalogue
         run: |
-          git diff --exit-code -- data/episodes.json
+          git diff --exit-code -- data/
 
-      - name: Enregistrer la previsualisation
+      - name: Enregistrer le catalogue stabilise
         uses: actions/upload-artifact@v4
         with:
-          name: catalogue-previsualisation
-          path: catalogue-previsualisation.json
+          name: catalogue-stabilise
+          path: catalogue-stabilise.json
           retention-days: 1
           if-no-files-found: error
