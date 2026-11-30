@@ -7,10 +7,13 @@ import urllib.request
 import urllib.parse
 from pathlib import Path
 from collections import Counter, defaultdict
+from copy import deepcopy
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "data" / "episodes.json"
 REGLES = ROOT / "data" / "patreon_regles.json"
+
+PREVISUALISATION = ROOT / "catalogue-previsualisation.json"
 
 BASE = "https://www.patreon.com/api/oauth2/v2"
 TOKEN = os.environ["PATREON_ACCESS_TOKEN"]
@@ -100,9 +103,50 @@ def contient(texte, expressions):
     return False
 
 
+def titre_comparable(titre):
+    titre = normaliser(titre)
+
+    titre = re.sub(
+        r"\b(patreon exclusif|exclusif patreon|uncut|version integrale)\b",
+        " ",
+        titre
+    )
+
+    return " ".join(titre.split())
+
+
+def lien_patreon(url):
+    url = url or ""
+
+    if url.startswith("/"):
+        url = "https://www.patreon.com" + url
+
+    adresse = urllib.parse.urlparse(url)
+
+    if (
+        adresse.scheme == "https"
+        and adresse.hostname in {
+            "www.patreon.com",
+            "patreon.com"
+        }
+        and adresse.path.startswith("/posts/")
+    ):
+        return urllib.parse.urlunparse((
+            adresse.scheme,
+            adresse.netloc,
+            adresse.path,
+            "",
+            "",
+            ""
+        ))
+
+    return ""
+
+
 def main():
     configuration = lire_json(REGLES)
-    catalogue = lire_json(CATALOGUE)
+    original = lire_json(CATALOGUE)
+    catalogue = deepcopy(original)
     episodes = catalogue["episodes"]
 
     mots = configuration["mots_cles"]
@@ -135,7 +179,9 @@ def main():
     index_titre = defaultdict(list)
 
     for episode in episodes:
-        titre = normaliser(episode.get("titre"))
+        titre = titre_comparable(
+            episode.get("titre")
+        )
 
         if titre:
             index_titre[titre].append(episode)
@@ -167,27 +213,35 @@ def main():
             print("Identifiant Podbean introuvable :", eid)
             erreurs += 1
 
-    print("Erreurs de validation :", erreurs)
-
     if erreurs:
-        raise SystemExit(
-            "Simulation interrompue : regles a corriger"
-        )
+        raise SystemExit("Regles a corriger")
 
     stats = Counter()
+    a_verifier = []
+    associations = []
 
     for pid, publication in publications.items():
 
-        if pid in exclusions:
-            stats["Annonces exclues"] += 1
-            continue
+        titre_original = publication.get("title") or ""
+        titre = normaliser(titre_original)
 
-        titre = normaliser(publication.get("title"))
         description = normaliser(
             publication.get("content")
         )
 
         texte = titre + " " + description
+
+        annonce = bool(re.search(
+            r"\bchoix du prochain\b|"
+            r"\bchoix de trois films\b|"
+            r"\bchoix d un film\b|"
+            r"\bapercu de l horaire\b",
+            titre
+        )) or titre == "patreon"
+
+        if pid in exclusions or annonce:
+            stats["Annonces exclues"] += 1
+            continue
 
         anticipe = contient(
             texte, mots["acces_anticipe"]
@@ -198,8 +252,8 @@ def main():
         )
 
         uncut = contient(
-            texte, mots["uncut"]
-        )
+            titre, mots["uncut"]
+        ) or pid in versions_uncut
 
         commentaire = contient(
             titre, mots["commentaire_audio"]
@@ -211,16 +265,21 @@ def main():
             anticipe = statut == "acces_anticipe"
 
         cible = None
+        methode = ""
+        candidats = []
 
         if pid in versions_uncut:
             cible = index_id[str(versions_uncut[pid])]
-            uncut = True
+            methode = "manuelle_uncut"
 
         elif pid in correspondances:
             cible = index_id[str(correspondances[pid])]
+            methode = "manuelle"
 
         else:
-            candidats = index_titre.get(titre, [])
+            candidats = list(index_titre.get(
+                titre_comparable(titre_original), []
+            ))
 
             if pid in podcasts_manuels:
                 candidats = [
@@ -229,51 +288,183 @@ def main():
                     == podcasts_manuels[pid]
                 ]
 
+            candidats = [
+                e for e in candidats
+                if contient(
+                    normaliser(e.get("titre")),
+                    mots["commentaire_audio"]
+                ) == commentaire
+            ]
+
             if len(candidats) == 1:
                 cible = candidats[0]
+                methode = "titre_exact"
+
+        lien = lien_patreon(
+            publication.get("url")
+        )
+
+        if not lien:
+            stats["Liens Patreon a verifier"] += 1
+            a_verifier.append({
+                "id_patreon": pid,
+                "titre": titre_original,
+                "raison": "Lien Patreon absent ou invalide"
+            })
+            continue
+
+        metadata = {
+            "id": pid,
+            "lien": lien,
+            "public": publication.get("is_public"),
+            "uncut": uncut,
+            "commentaire_audio": commentaire
+        }
 
         if cible is not None:
 
+            cible.setdefault("patreon", [])
+
+            if not any(
+                p.get("id") == pid
+                for p in cible["patreon"]
+            ):
+                cible["patreon"].append(metadata)
+
+            associations.append({
+                "id_patreon": pid,
+                "titre_patreon": titre_original,
+                "id_podbean": cible["id"],
+                "titre_podbean": cible.get("titre"),
+                "methode": methode,
+                "uncut": uncut
+            })
+
             if uncut:
-                stats["UNCUT a rattacher"] += 1
-
-            elif commentaire:
-                stats["Commentaires publics preserves"] += 1
-
+                stats["Versions UNCUT rattachees"] += 1
             else:
                 stats["Episodes publics preserves"] += 1
 
-        elif uncut:
-            stats["UNCUT sans episode correspondant"] += 1
+            continue
+
+        raison = ""
+
+        if len(candidats) > 1:
+            raison = "Correspondances multiples"
 
         elif exclusif and anticipe:
-            stats["Classification contradictoire"] += 1
+            raison = "Classification contradictoire"
 
-        elif exclusif:
-            stats["Exclusivites Patreon"] += 1
+        elif publication.get("is_public") is True:
+            raison = "Publication publique sans correspondance"
 
-        elif anticipe:
-            stats["Acces anticipes"] += 1
+        elif not exclusif and not anticipe:
+            raison = "Classification non confirmee"
 
-        elif commentaire:
-            stats["Commentaires audio a verifier"] += 1
+        if raison:
+            a_verifier.append({
+                "id_patreon": pid,
+                "titre": titre_original,
+                "raison": raison
+            })
 
-        else:
             stats["Publications a verifier"] += 1
+            continue
 
-    print("===== RESULTATS DE LA SIMULATION =====")
-    print("Episodes existants :", len(episodes))
+        podcast = podcasts_manuels.get(
+            pid, "premier-visionnement"
+        )
+
+        statut = (
+            "exclusif"
+            if exclusif
+            else "acces_anticipe"
+        )
+
+        episode = {
+            "id": "patreon-" + pid,
+            "podcast": podcast,
+            "podcast_nom": (
+                "Autopsie du Jeu Video"
+                if podcast == "autopsie-du-jeu-video"
+                else "Premier Visionnement"
+            ),
+            "titre": titre_original,
+            "date": publication.get("published_at") or "",
+            "description": "",
+            "lien": lien,
+            "audio": "",
+            "image": "",
+            "categories_rss": [],
+            "source": "patreon",
+            "statut": statut,
+            "patreon": [metadata]
+        }
+
+        episodes.append(episode)
+
+        if exclusif:
+            stats["Exclusivites ajoutees"] += 1
+        else:
+            stats["Acces anticipes ajoutes"] += 1
+
+    # Verifier que toutes les donnees historiques
+    # sont conservees sans modification.
+
+    index_final = {
+        str(e["id"]): e
+        for e in episodes
+    }
+
+    if len(index_final) != len(episodes):
+        raise RuntimeError("Identifiants dupliques")
+
+    for ancien in original["episodes"]:
+        actuel = index_final.get(str(ancien["id"]))
+
+        if actuel is None:
+            raise RuntimeError("Episode historique manquant")
+
+        for champ, valeur in ancien.items():
+            if champ == "patreon":
+                continue
+
+            if actuel.get(champ) != valeur:
+                raise RuntimeError(
+                    "Modification historique interdite"
+                )
+
+    catalogue["rapport_patreon"] = {
+        "statistiques": dict(stats),
+        "associations": associations,
+        "a_verifier": a_verifier
+    }
+
+    with PREVISUALISATION.open(
+        "w", encoding="utf-8"
+    ) as f:
+        json.dump(
+            catalogue,
+            f,
+            ensure_ascii=False,
+            indent=2
+        )
+
+    print("===== RESULTATS =====")
+    print("Episodes historiques :", len(original["episodes"]))
     print("Publications Patreon :", len(publications))
+    print("Episodes en previsualisation :", len(episodes))
 
     for categorie, nombre in stats.most_common():
         print(categorie, ":", nombre)
 
     print("===== PROTECTION DU CATALOGUE =====")
-    print("Episodes supprimes : 0")
-    print("Liens publics modifies : 0")
-    print("Descriptions privees publiees : 0")
-    print("Audio prive publie : 0")
-    print("Aucune modification du catalogue")
+    print("Episodes historiques supprimes : 0")
+    print("Liens historiques modifies : 0")
+    print("Descriptions Patreon exportees : 0")
+    print("Audio Patreon exporte : 0")
+    print("Catalogue de previsualisation genere")
+    print("Catalogue original inchange")
 
 
 if __name__ == "__main__":
