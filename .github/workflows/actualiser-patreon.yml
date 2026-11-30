@@ -12,13 +12,18 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Analyser les publications
+      - name: Recuperer le catalogue Podbean
+        uses: actions/checkout@v4
+
+      - name: Comparer Patreon et Podbean
         env:
           PATREON_ACCESS_TOKEN: ${{ secrets.PATREON_ACCESS_TOKEN }}
         run: |
           python3 <<'PY'
           import os
           import json
+          import re
+          import unicodedata
           import urllib.request
           import urllib.parse
           import urllib.error
@@ -48,14 +53,33 @@ jobs:
                       pass
                   raise SystemExit(1)
 
-          campaigns = get(base + "/campaigns")
-          fields = Counter()
-          visibility = Counter()
+          def normaliser(titre):
+              titre = unicodedata.normalize("NFKD", titre.casefold())
+              titre = "".join(c for c in titre if not unicodedata.combining(c))
+              titre = re.sub(r"[^\w]+", " ", titre)
+              return titre.strip()
+
+          with open("data/episodes.json", encoding="utf-8") as f:
+              catalogue = json.load(f)["episodes"]
+
+          titres = Counter(
+              normaliser(e.get("titre", ""))
+              for e in catalogue
+              if e.get("podcast") == "premier-visionnement"
+              and e.get("titre")
+          )
+
+          campagnes = get(base + "/campaigns")
           seen = set()
           total = 0
+          doublons = 0
+          ambigus = 0
+          uniques = 0
+          visibilite = Counter()
+          uniques_visibilite = Counter()
 
-          for campaign in campaigns["data"]:
-              cid = campaign["id"]
+          for campagne in campagnes["data"]:
+              cid = campagne["id"]
 
               params = urllib.parse.urlencode({
                   "fields[post]": "title,published_at,url,is_public",
@@ -80,14 +104,29 @@ jobs:
 
                       seen.add(pid)
                       a = post.get("attributes", {})
-                      total += 1
-                      fields.update(k for k, v in a.items() if v is not None)
-                      visibility[str(a.get("is_public"))] += 1
+                      titre = normaliser(a.get("title") or "")
+                      public = str(a.get("is_public"))
 
-                  print("Publications analysees :", total, flush=True)
+                      total += 1
+                      visibilite[public] += 1
+
+                      if titre and titres[titre] == 1:
+                          doublons += 1
+                      elif titre and titres[titre] > 1:
+                          ambigus += 1
+                      else:
+                          uniques += 1
+                          uniques_visibilite[public] += 1
+
                   url = result.get("links", {}).get("next")
 
-          print("Total des publications :", total)
-          print("Metadonnees disponibles :", dict(fields))
-          print("Visibilite :", dict(visibility))
+          print("===== RESULTATS =====")
+          print("Episodes Podbean :", sum(titres.values()))
+          print("Publications Patreon :", total)
+          print("Correspondances exactes :", doublons)
+          print("Correspondances ambigues :", ambigus)
+          print("Publications sans correspondance :", uniques)
+          print("Visibilite Patreon :", dict(visibilite))
+          print("Visibilite sans correspondance :", dict(uniques_visibilite))
+          print("Aucune modification du catalogue")
           PY
