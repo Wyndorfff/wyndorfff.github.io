@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "regles": {
+    "preserver_episodes_publics": true,
+    "preserver_liens_podbean": true,
+    "preserver_identifiants": true,
+    "fusion_automatique_approximative": false,
+    "basculer_si_disponible_sur_podbean": true,
+    "uncut_sur_meme_fiche": true,
+    "commentaire_audio_fiche_distincte": true,
+    "nouveaux_commentaires_audio_exclusifs": true,
+    "preserver_anciens_commentaires_audio": true,
+    "publier_descriptions_privees": false,
+    "publier_audio_prive": false,
+    "publications_inconnues": "a_verifier"
+  },
+  "mots_cles": {
+    "acces_anticipe": [
+      "anticipé",
+      "anticipée",
+      "accès anticipé",
+      "sortie anticipée",
+      "version anticipée",
+      "early access"
+    ],
+    "exclusif": [
+      "Patreon exclusif",
+      "exclusif Patreon",
+      "exclusivité Patreon",
+      "exclusif au Patreon"
+    ],
+    "uncut": [
+      "UNCUT",
+      "version intégrale",
+      "version non coupée"
+    ],
+    "commentaire_audio": [
+      "commentaire audio",
+      "commentaires audio",
+      "audio commentary"
+    ]
+  },
+  "classifications_manuelles": {
+    "176568846": "exclusif",
+    "175185417": "exclusif",
+    "173888898": "exclusif",
+    "172571741": "exclusif",
+    "154538639": "exclusif",
+    "154539647": "exclusif",
+    "154540340": "exclusif",
+    "154535188": "exclusif",
+    "163469325": "exclusif"
+  },
+  "podcasts_manuels": {
+    "163469325": "autopsie-du-jeu-video",
+    "171066370": "autopsie-du-jeu-video"
+  },
+  "correspondances_manuelles": {
+    "174183519": "98f25bd38108567d2e7738da",
+    "173282712": "cef27db176128d86b51a50aa",
+    "172817643": "90c8261627c08c30984a09c4",
+    "172104093": "93795b931579068ee6fb786e",
+    "167705409": "e3405bd2faaa5f3231b18c8c",
+    "157576973": "918de1fc90b68b3b257b69dd",
+    "155482620": "93e240751006ad79353e63e8"
+  },
+  "versions_uncut": {
+    "164932551": "149ea59efdf6017d5c8f778a",
+    "163734584": "012e558961caa5d691c22593"
+  },
+  "publications_exclues": [
+    "167408451",
+    "159137477",
+    "155456001",
+    "154832296",
+    "154831779"
+  ]
+}
