@@ -1,0 +1,21 @@
+name: Test connexion Patreon
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-patreon:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tester API Patreon
+        env:
+          PATREON_ACCESS_TOKEN: ${{ secrets.PATREON_ACCESS_TOKEN }}
+        run: |
+          curl --silent --show-error --fail \
+            --output /dev/null \
+            --write-out "HTTP %{http_code}\n" \
+            --header "Authorization: Bearer $PATREON_ACCESS_TOKEN" \
+            "https://www.patreon.com/api/oauth2/v2/campaigns"
