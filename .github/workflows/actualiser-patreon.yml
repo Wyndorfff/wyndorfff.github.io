@@ -77,6 +77,7 @@ jobs:
           uniques = 0
           visibilite = Counter()
           uniques_visibilite = Counter()
+          publications_uniques = []
 
           for campagne in campagnes["data"]:
               cid = campagne["id"]
@@ -118,6 +119,14 @@ jobs:
                           uniques += 1
                           uniques_visibilite[public] += 1
 
+                          publications_uniques.append({
+                              "id": pid,
+                              "titre": a.get("title") or "",
+                              "date": a.get("published_at") or "",
+                              "lien": a.get("url") or "",
+                              "public": a.get("is_public")
+                          })
+
                   url = result.get("links", {}).get("next")
 
           print("===== RESULTATS =====")
@@ -128,5 +137,22 @@ jobs:
           print("Publications sans correspondance :", uniques)
           print("Visibilite Patreon :", dict(visibilite))
           print("Visibilite sans correspondance :", dict(uniques_visibilite))
+
+          publications_uniques.sort(
+              key=lambda p: p["date"],
+              reverse=True
+          )
+
+          with open("rapport-patreon.json", "w", encoding="utf-8") as f:
+              json.dump(publications_uniques, f, ensure_ascii=False, indent=2)
+
+          print("Rapport detaille genere")
           print("Aucune modification du catalogue")
           PY
+
+      - name: Enregistrer le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-patreon
+          path: rapport-patreon.json
+          retention-days: 1
