@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "regles": {
     "preserver_episodes_publics": true,
     "preserver_liens_podbean": true,
@@ -18,6 +18,8 @@
     "acces_anticipe": [
       "anticipé",
       "anticipée",
+      "anticipés",
+      "anticipées",
       "accès anticipé",
       "sortie anticipée",
       "version anticipée",
@@ -27,7 +29,9 @@
       "Patreon exclusif",
       "exclusif Patreon",
       "exclusivité Patreon",
-      "exclusif au Patreon"
+      "exclusif au Patreon",
+      "exclusivement sur Patreon",
+      "Patreon exclusive"
     ],
     "uncut": [
       "UNCUT",
@@ -49,14 +53,26 @@
     "154539647": "exclusif",
     "154540340": "exclusif",
     "154535188": "exclusif",
-    "163469325": "exclusif"
+    "163469325": "exclusif",
+    "156319596": "exclusif",
+    "158214297": "exclusif",
+    "159436905": "exclusif",
+    "160908768": "exclusif",
+    "162174325": "exclusif",
+    "164730130": "exclusif",
+    "166063802": "exclusif",
+    "166281057": "exclusif",
+    "168558171": "exclusif",
+    "169745830": "exclusif"
   },
   "podcasts_manuels": {
     "163469325": "autopsie-du-jeu-video",
     "171066370": "autopsie-du-jeu-video"
   },
   "correspondances_manuelles": {
+    "174182087": "27cda2c6cd1263080e52e58f",
     "174183519": "98f25bd38108567d2e7738da",
+    "174184818": "5bd577fb01766ebc17ce3968",
     "173282712": "cef27db176128d86b51a50aa",
     "172817643": "90c8261627c08c30984a09c4",
     "172104093": "93795b931579068ee6fb786e",
