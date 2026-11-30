@@ -12,22 +12,16 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Recuperer le catalogue Podbean
-        uses: actions/checkout@v4
-
-      - name: Comparer Patreon et Podbean
+      - name: Tester les descriptions Patreon
         env:
           PATREON_ACCESS_TOKEN: ${{ secrets.PATREON_ACCESS_TOKEN }}
         run: |
           python3 <<'PY'
           import os
           import json
-          import re
-          import unicodedata
           import urllib.request
           import urllib.parse
           import urllib.error
-          from collections import Counter
 
           base = "https://www.patreon.com/api/oauth2/v2"
           token = os.environ["PATREON_ACCESS_TOKEN"]
@@ -40,119 +34,56 @@ jobs:
                       "User-Agent": "PremierVisionnement"
                   }
               )
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as response:
-                      return json.load(response)
-              except urllib.error.HTTPError as e:
-                  print("Erreur HTTP :", e.code)
-                  try:
-                      error = json.loads(e.read())
-                      for item in error.get("errors", []):
-                          print("Erreur API :", item.get("code_name", "inconnue"))
-                  except Exception:
-                      pass
-                  raise SystemExit(1)
-
-          def normaliser(titre):
-              titre = unicodedata.normalize("NFKD", titre.casefold())
-              titre = "".join(c for c in titre if not unicodedata.combining(c))
-              titre = re.sub(r"[^\w]+", " ", titre)
-              return titre.strip()
-
-          with open("data/episodes.json", encoding="utf-8") as f:
-              catalogue = json.load(f)["episodes"]
-
-          titres = Counter(
-              normaliser(e.get("titre", ""))
-              for e in catalogue
-              if e.get("podcast") == "premier-visionnement"
-              and e.get("titre")
-          )
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
 
           campagnes = get(base + "/campaigns")
-          seen = set()
-          total = 0
-          doublons = 0
-          ambigus = 0
-          uniques = 0
-          visibilite = Counter()
-          uniques_visibilite = Counter()
-          publications_uniques = []
+
+          champs = [
+              "content",
+              "teaser_text",
+              "post_type",
+              "is_paid"
+          ]
 
           for campagne in campagnes["data"]:
               cid = campagne["id"]
 
-              params = urllib.parse.urlencode({
-                  "fields[post]": "title,published_at,url,is_public",
-                  "page[count]": 20
-              })
+              for champ in champs:
+                  params = urllib.parse.urlencode({
+                      "fields[post]": "title,is_public," + champ,
+                      "page[count]": 20
+                  })
 
-              url = base + "/campaigns/" + cid + "/posts?" + params
-              visited = set()
+                  url = base + "/campaigns/" + cid + "/posts?" + params
 
-              while url:
-                  if url in visited:
-                      raise SystemExit("Boucle de pagination detectee")
+                  print("===== TEST :", champ, "=====")
 
-                  visited.add(url)
-                  result = get(url)
+                  try:
+                      result = get(url)
+                      posts = result.get("data", [])
 
-                  for post in result["data"]:
-                      pid = post["id"]
+                      presents = sum(
+                          1 for post in posts
+                          if post.get("attributes", {}).get(champ) is not None
+                      )
 
-                      if pid in seen:
-                          continue
+                      print("HTTP 200")
+                      print("Publications examinees :", len(posts))
+                      print("Champ disponible :", presents)
 
-                      seen.add(pid)
-                      a = post.get("attributes", {})
-                      titre = normaliser(a.get("title") or "")
-                      public = str(a.get("is_public"))
+                      if champ == "teaser_text":
+                          anticipes = sum(
+                              1 for post in posts
+                              if "anticip" in str(
+                                  post.get("attributes", {}).get(champ) or ""
+                              ).casefold()
+                          )
+                          print("Mentions anticipees :", anticipes)
 
-                      total += 1
-                      visibilite[public] += 1
+                  except urllib.error.HTTPError as e:
+                      print("HTTP", e.code)
+                      print("Champ non accessible ou requete refusee")
 
-                      if titre and titres[titre] == 1:
-                          doublons += 1
-                      elif titre and titres[titre] > 1:
-                          ambigus += 1
-                      else:
-                          uniques += 1
-                          uniques_visibilite[public] += 1
-
-                          publications_uniques.append({
-                              "id": pid,
-                              "titre": a.get("title") or "",
-                              "date": a.get("published_at") or "",
-                              "lien": a.get("url") or "",
-                              "public": a.get("is_public")
-                          })
-
-                  url = result.get("links", {}).get("next")
-
-          print("===== RESULTATS =====")
-          print("Episodes Podbean :", sum(titres.values()))
-          print("Publications Patreon :", total)
-          print("Correspondances exactes :", doublons)
-          print("Correspondances ambigues :", ambigus)
-          print("Publications sans correspondance :", uniques)
-          print("Visibilite Patreon :", dict(visibilite))
-          print("Visibilite sans correspondance :", dict(uniques_visibilite))
-
-          publications_uniques.sort(
-              key=lambda p: p["date"],
-              reverse=True
-          )
-
-          with open("rapport-patreon.json", "w", encoding="utf-8") as f:
-              json.dump(publications_uniques, f, ensure_ascii=False, indent=2)
-
-          print("Rapport detaille genere")
           print("Aucune modification du catalogue")
           PY
-
-      - name: Enregistrer le rapport
-        uses: actions/upload-artifact@v4
-        with:
-          name: rapport-patreon
-          path: rapport-patreon.json
-          retention-days: 1
