@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - main
-    schedule:
+  schedule:
     - cron: "20 6,18 * * *"
       timezone: "America/Toronto"
 
