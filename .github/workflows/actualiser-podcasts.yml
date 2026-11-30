@@ -1,4 +1,4 @@
-name: Actualiser les podcasts et publier le site
+name: Actualiser les podcasts
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: "17 */6 * * *"
 
 permissions:
   contents: write
@@ -14,53 +14,113 @@ permissions:
   id-token: write
 
 concurrency:
-  group: publication-premier-visionnement
+  group: actualisation-podcasts
   cancel-in-progress: false
 
 jobs:
-  catalogue:
+  actualiser:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
+    timeout-minutes: 15
+
     steps:
-      - name: Recuperer les fichiers du site
+      - name: Recuperer les fichiers
         uses: actions/checkout@v4
 
       - name: Configurer Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
-      - name: Recuperer les episodes publics Podbean
+      - name: Verifier le catalogue permanent
+        run: test -s data/catalogue_public.json
+
+      - name: Actualiser Podbean
         run: python scripts/maj_catalogue.py
 
-      - name: Conserver les anciens episodes dans GitHub
-        shell: bash
+      - name: Actualiser Patreon
+        env:
+          PATREON_ACCESS_TOKEN: ${{ secrets.PATREON_ACCESS_TOKEN }}
+        run: python scripts/maj_patreon.py
+
+      - name: Stabiliser les identifiants
+        run: python scripts/stabiliser_catalogue.py
+
+      - name: Proteger les fiches existantes
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/episodes.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'Actualiser le catalogue des podcasts'
-            git push
+          python <<'PY'
+          import json
+
+          with open("data/catalogue_public.json", encoding="utf-8") as f:
+              ancien = json.load(f)
+
+          with open("catalogue-stabilise.json", encoding="utf-8") as f:
+              nouveau = json.load(f)
+
+          anciens_ids = {
+              e["id"] for e in ancien["episodes"]
+          }
+
+          nouveaux_ids = {
+              e["id"] for e in nouveau["episodes"]
+          }
+
+          if not anciens_ids.issubset(nouveaux_ids):
+              raise SystemExit(
+                  "Protection active : fiches historiques manquantes"
+              )
+
+          if len(nouveaux_ids) != len(nouveau["episodes"]):
+              raise SystemExit("Identifiants dupliques")
+
+          print("Fiches precedentes :", len(anciens_ids))
+          print("Fiches actuelles :", len(nouveaux_ids))
+          print("Fiches perdues : 0")
+          print("Identifiants dupliques : 0")
+          PY
+
+      - name: Enregistrer le catalogue fusionne
+        run: |
+          cp catalogue-stabilise.json data/catalogue_public.json
+
+      - name: Enregistrer les modifications GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add data/episodes.json data/catalogue_public.json
+
+          if git diff --cached --quiet; then
+            echo "Aucune modification"
+          else
+            git commit -m "Actualiser les catalogues Podbean et Patreon"
+            git push origin HEAD:main
           fi
 
-      - name: Preparer la publication
-        shell: bash
+      - name: Preparer le site
         run: |
           mkdir -p _site/data
-          cp index.html banniere.png _site/
+          cp index.html _site/
+          cp banniere.png _site/
           cp data/episodes.json _site/data/
+          cp data/catalogue_public.json _site/data/
 
       - name: Configurer GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Preparer les fichiers pour GitHub Pages
-        uses: actions/upload-pages-artifact@v4
+      - name: Preparer la publication
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
+  deployer:
+    needs: actualiser
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+
+    steps:
       - name: Publier le site
         id: deploiement
         uses: actions/deploy-pages@v4
