@@ -15,7 +15,7 @@ jobs:
       - name: Recuperer le catalogue Podbean
         uses: actions/checkout@v4
 
-      - name: Identifier les categories Patreon
+      - name: Generer le rapport de classification
         env:
           PATREON_ACCESS_TOKEN: ${{ secrets.PATREON_ACCESS_TOKEN }}
         run: |
@@ -28,6 +28,7 @@ jobs:
           import urllib.request
           import urllib.parse
           from collections import Counter
+          from difflib import SequenceMatcher
 
           base = "https://www.patreon.com/api/oauth2/v2"
           token = os.environ["PATREON_ACCESS_TOKEN"]
@@ -63,6 +64,36 @@ jobs:
               if e.get("titre")
           )
 
+          def suggestions(titre):
+              resultats = []
+
+              for episode in catalogue:
+                  original = episode.get("titre", "")
+                  candidat = normaliser(original)
+
+                  if not candidat:
+                      continue
+
+                  score = SequenceMatcher(
+                      None, titre, candidat
+                  ).ratio()
+
+                  if score >= 0.45:
+                      resultats.append({
+                          "titre": original,
+                          "id": episode.get("id"),
+                          "podcast": episode.get("podcast"),
+                          "date": episode.get("date"),
+                          "similarite": round(score * 100)
+                      })
+
+              resultats.sort(
+                  key=lambda e: e["similarite"],
+                  reverse=True
+              )
+
+              return resultats[:5]
+
           campagnes = get(base + "/campaigns")
 
           total = 0
@@ -71,6 +102,7 @@ jobs:
           categories = Counter()
           categories_uniques = Counter()
           seen = set()
+          rapport = []
 
           for campagne in campagnes["data"]:
               cid = campagne["id"]
@@ -162,23 +194,60 @@ jobs:
                           if not correspondance:
                               categories_uniques[label] += 1
 
+                      if not correspondance:
+                          rapport.append({
+                              "id_patreon": pid,
+                              "titre": a.get("title"),
+                              "date": a.get("published_at"),
+                              "lien": a.get("url"),
+                              "public": a.get("is_public"),
+                              "categories": labels,
+                              "correspondances_possibles": (
+                                  [] if annonce else suggestions(titre)
+                              )
+                          })
+
                   url = result.get("links", {}).get("next")
 
-          print("===== RESULTATS GENERAUX =====")
+          rapport.sort(
+              key=lambda p: p.get("date") or "",
+              reverse=True
+          )
+
+          resultat = {
+              "publications_patreon": total,
+              "descriptions_disponibles": descriptions,
+              "correspondances_exactes": correspondances,
+              "sans_correspondance": len(rapport),
+              "categories": dict(categories),
+              "categories_sans_correspondance": dict(categories_uniques),
+              "publications": rapport
+          }
+
+          with open(
+              "rapport-patreon.json",
+              "w",
+              encoding="utf-8"
+          ) as f:
+              json.dump(
+                  resultat,
+                  f,
+                  ensure_ascii=False,
+                  indent=2
+              )
+
+          print("===== RESULTATS =====")
           print("Publications Patreon :", total)
           print("Descriptions disponibles :", descriptions)
-          print("Correspondances Podbean :", correspondances)
-          print("Sans correspondance :", total - correspondances)
-
-          print("===== CATEGORIES DETECTEES =====")
-
-          for label, nombre in categories.most_common():
-              print(label, ":", nombre)
-
-          print("===== CATEGORIES SANS CORRESPONDANCE =====")
-
-          for label, nombre in categories_uniques.most_common():
-              print(label, ":", nombre)
-
+          print("Correspondances exactes :", correspondances)
+          print("Sans correspondance :", len(rapport))
+          print("Rapport detaille genere")
           print("Aucune modification du catalogue")
           PY
+
+      - name: Enregistrer le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-patreon
+          path: rapport-patreon.json
+          retention-days: 1
