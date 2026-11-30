@@ -9,19 +9,25 @@ permissions:
 jobs:
   analyser-patreon:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
-      - name: Tester les descriptions Patreon
+      - name: Recuperer le catalogue Podbean
+        uses: actions/checkout@v4
+
+      - name: Identifier les categories Patreon
         env:
           PATREON_ACCESS_TOKEN: ${{ secrets.PATREON_ACCESS_TOKEN }}
         run: |
           python3 <<'PY'
           import os
           import json
+          import re
+          import html
+          import unicodedata
           import urllib.request
           import urllib.parse
-          import urllib.error
+          from collections import Counter
 
           base = "https://www.patreon.com/api/oauth2/v2"
           token = os.environ["PATREON_ACCESS_TOKEN"]
@@ -37,53 +43,142 @@ jobs:
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.load(response)
 
+          def normaliser(texte):
+              texte = html.unescape(texte or "")
+              texte = re.sub(r"<[^>]+>", " ", texte)
+              texte = unicodedata.normalize("NFKD", texte.casefold())
+              texte = "".join(
+                  c for c in texte
+                  if not unicodedata.combining(c)
+              )
+              texte = re.sub(r"[^\w]+", " ", texte)
+              return texte.strip()
+
+          with open("data/episodes.json", encoding="utf-8") as f:
+              catalogue = json.load(f)["episodes"]
+
+          titres = Counter(
+              normaliser(e.get("titre", ""))
+              for e in catalogue
+              if e.get("titre")
+          )
+
           campagnes = get(base + "/campaigns")
 
-          champs = [
-              "content",
-              "teaser_text",
-              "post_type",
-              "is_paid"
-          ]
+          total = 0
+          correspondances = 0
+          descriptions = 0
+          categories = Counter()
+          categories_uniques = Counter()
+          seen = set()
 
           for campagne in campagnes["data"]:
               cid = campagne["id"]
 
-              for champ in champs:
-                  params = urllib.parse.urlencode({
-                      "fields[post]": "title,is_public," + champ,
-                      "page[count]": 20
-                  })
+              params = urllib.parse.urlencode({
+                  "fields[post]": "title,published_at,url,is_public,content,is_paid",
+                  "page[count]": 20
+              })
 
-                  url = base + "/campaigns/" + cid + "/posts?" + params
+              url = base + "/campaigns/" + cid + "/posts?" + params
+              visited = set()
 
-                  print("===== TEST :", champ, "=====")
+              while url:
+                  if url in visited:
+                      raise SystemExit("Boucle de pagination detectee")
 
-                  try:
-                      result = get(url)
-                      posts = result.get("data", [])
+                  visited.add(url)
+                  result = get(url)
 
-                      presents = sum(
-                          1 for post in posts
-                          if post.get("attributes", {}).get(champ) is not None
+                  for post in result["data"]:
+                      pid = post["id"]
+
+                      if pid in seen:
+                          continue
+
+                      seen.add(pid)
+                      total += 1
+
+                      a = post.get("attributes", {})
+                      titre = normaliser(a.get("title"))
+                      description = normaliser(a.get("content"))
+                      texte = titre + " " + description
+
+                      if description:
+                          descriptions += 1
+
+                      correspondance = bool(
+                          titre and titres[titre] == 1
                       )
 
-                      print("HTTP 200")
-                      print("Publications examinees :", len(posts))
-                      print("Champ disponible :", presents)
+                      if correspondance:
+                          correspondances += 1
 
-                      if champ == "teaser_text":
-                          anticipes = sum(
-                              1 for post in posts
-                              if "anticip" in str(
-                                  post.get("attributes", {}).get(champ) or ""
-                              ).casefold()
-                          )
-                          print("Mentions anticipees :", anticipes)
+                      anticipe = bool(re.search(
+                          r"\banticip\w*|\bearly access\b",
+                          texte
+                      ))
 
-                  except urllib.error.HTTPError as e:
-                      print("HTTP", e.code)
-                      print("Champ non accessible ou requete refusee")
+                      exclusif = bool(re.search(
+                          r"\bpatreon exclusi\w*|\bexclusi\w* patreon\b",
+                          texte
+                      ))
+
+                      uncut = bool(re.search(
+                          r"\buncut\b|\bversion integrale\b",
+                          texte
+                      ))
+
+                      commentaire = "commentaire audio" in texte
+
+                      annonce = bool(re.search(
+                          r"\bchoix du prochain\b|\bchoix de trois films\b|\bchoix d un film\b|\bapercu de l horaire\b",
+                          titre
+                      )) or titre == "patreon"
+
+                      labels = []
+
+                      if annonce:
+                          labels.append("Annonce ou sondage")
+                      else:
+                          if anticipe:
+                              labels.append("Acces anticipe")
+                          if exclusif:
+                              labels.append("Patreon exclusif")
+                          if uncut:
+                              labels.append("UNCUT")
+                          if commentaire:
+                              labels.append("Commentaire audio")
+
+                      if not labels:
+                          if correspondance:
+                              labels.append("Correspondance Podbean")
+                          else:
+                              labels.append("A verifier")
+
+                      for label in labels:
+                          categories[label] += 1
+
+                          if not correspondance:
+                              categories_uniques[label] += 1
+
+                  url = result.get("links", {}).get("next")
+
+          print("===== RESULTATS GENERAUX =====")
+          print("Publications Patreon :", total)
+          print("Descriptions disponibles :", descriptions)
+          print("Correspondances Podbean :", correspondances)
+          print("Sans correspondance :", total - correspondances)
+
+          print("===== CATEGORIES DETECTEES =====")
+
+          for label, nombre in categories.most_common():
+              print(label, ":", nombre)
+
+          print("===== CATEGORIES SANS CORRESPONDANCE =====")
+
+          for label, nombre in categories_uniques.most_common():
+              print(label, ":", nombre)
 
           print("Aucune modification du catalogue")
           PY
