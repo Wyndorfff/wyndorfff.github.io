@@ -9,6 +9,8 @@ permissions:
 jobs:
   analyser-patreon:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+
     steps:
       - name: Analyser les publications
         env:
@@ -19,6 +21,7 @@ jobs:
           import json
           import urllib.request
           import urllib.parse
+          import urllib.error
           from collections import Counter
 
           base = "https://www.patreon.com/api/oauth2/v2"
@@ -32,36 +35,59 @@ jobs:
                       "User-Agent": "PremierVisionnement"
                   }
               )
-              with urllib.request.urlopen(req, timeout=30) as response:
-                  return json.load(response)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as e:
+                  print("Erreur HTTP :", e.code)
+                  try:
+                      error = json.loads(e.read())
+                      for item in error.get("errors", []):
+                          print("Erreur API :", item.get("code_name", "inconnue"))
+                  except Exception:
+                      pass
+                  raise SystemExit(1)
 
           campaigns = get(base + "/campaigns")
           fields = Counter()
-          types = Counter()
           visibility = Counter()
+          seen = set()
           total = 0
 
           for campaign in campaigns["data"]:
               cid = campaign["id"]
+
               params = urllib.parse.urlencode({
-                  "fields[post]": "title,published_at,url,is_public,post_type",
-                  "page[count]": 100
+                  "fields[post]": "title,published_at,url,is_public",
+                  "page[count]": 20
               })
+
               url = base + "/campaigns/" + cid + "/posts?" + params
+              visited = set()
 
               while url:
+                  if url in visited:
+                      raise SystemExit("Boucle de pagination detectee")
+
+                  visited.add(url)
                   result = get(url)
+
                   for post in result["data"]:
+                      pid = post["id"]
+
+                      if pid in seen:
+                          continue
+
+                      seen.add(pid)
                       a = post.get("attributes", {})
                       total += 1
                       fields.update(k for k, v in a.items() if v is not None)
-                      types[str(a.get("post_type"))] += 1
                       visibility[str(a.get("is_public"))] += 1
 
+                  print("Publications analysees :", total, flush=True)
                   url = result.get("links", {}).get("next")
 
           print("Total des publications :", total)
           print("Metadonnees disponibles :", dict(fields))
-          print("Types de publications :", dict(types))
           print("Visibilite :", dict(visibility))
           PY
