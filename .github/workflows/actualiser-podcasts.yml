@@ -100,10 +100,18 @@ jobs:
       - name: Preparer le site
         run: |
           mkdir -p _site/data
+
           cp index.html _site/
           cp banniere.png _site/
           cp data/episodes.json _site/data/
           cp data/catalogue_public.json _site/data/
+
+          if [ -d images ]; then
+            cp -R images _site/
+            echo "Banque d'images ajoutee au site"
+          else
+            echo "Avertissement : dossier images absent"
+          fi
 
       - name: Configurer GitHub Pages
         uses: actions/configure-pages@v5
