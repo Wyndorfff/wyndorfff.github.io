@@ -38,6 +38,9 @@ jobs:
       - name: Verifier le catalogue permanent
         run: test -s data/catalogue_public.json
 
+      - name: Proteger les anciennes pochettes
+        run: python scripts/traiter_posters.py --initialiser
+
       - name: Actualiser Podbean
         run: python scripts/maj_catalogue.py
 
@@ -192,21 +195,101 @@ jobs:
           print("Images existantes protegees")
           PY
 
+      - name: Traiter les posters
+        run: python scripts/traiter_posters.py
+
+      - name: Verifier les posters et les fiches
+        run: |
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          with open("catalogue-images.json", encoding="utf-8") as f:
+              original = json.load(f)
+
+          with open("catalogue-affichage.json", encoding="utf-8") as f:
+              affichage = json.load(f)
+
+          with open("data/images_reference.json", encoding="utf-8") as f:
+              proteges = set(json.load(f)["ids_proteges"])
+
+          anciens = original["episodes"]
+          nouveaux = affichage["episodes"]
+
+          if len(anciens) != len(nouveaux):
+              raise SystemExit("Nombre de fiches modifie")
+
+          for ancien, nouveau in zip(anciens, nouveaux):
+
+              a = dict(ancien)
+              b = dict(nouveau)
+
+              image_originale = a.pop("image", None)
+              image_finale = b.pop("image", None)
+              image_source = b.pop("image_source", None)
+
+              if a != b:
+                  raise SystemExit("Donnees de fiche modifiees")
+
+              if image_originale == image_finale:
+                  continue
+
+              if image_source != (image_originale or ""):
+                  raise SystemExit("Source originale non conservee")
+
+              prefixe = "https://wyndorfff.github.io/"
+
+              if not image_finale or not image_finale.startswith(prefixe):
+                  raise SystemExit("Adresse image incorrecte")
+
+              chemin = Path(image_finale[len(prefixe):])
+
+              if chemin.parent not in (
+                  Path("images/personnalisees"),
+                  Path("images/posters-auto")
+              ):
+                  raise SystemExit("Dossier image incorrect")
+
+              if chemin.stem != ancien["id"]:
+                  raise SystemExit("Association image incorrecte")
+
+              if not chemin.is_file():
+                  raise SystemExit("Image introuvable")
+
+              if chemin.parent == Path("images/posters-auto"):
+
+                  if ancien.get("podcast") != "premier-visionnement":
+                      raise SystemExit("Decoupage interdit pour ce podcast")
+
+                  if ancien["id"] in proteges:
+                      raise SystemExit("Ancienne image non protegee")
+
+          print("Posters valides")
+          print("Fiches conservees :", len(nouveaux))
+          print("Sources originales protegees")
+          PY
+
       - name: Enregistrer les modifications GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add data/episodes.json data/catalogue_public.json
+          git add data/episodes.json
+          git add data/catalogue_public.json
+          git add data/images_reference.json
 
           if compgen -G 'images/patreon/*.jpg' > /dev/null; then
             git add images/patreon/*.jpg
           fi
 
+          if compgen -G 'images/posters-auto/*.jpg' > /dev/null; then
+            git add images/posters-auto/*.jpg
+          fi
+
           if git diff --cached --quiet; then
             echo "Aucune modification"
           else
-            git commit -m "Actualiser les podcasts et les pochettes"
+            git commit -m "Actualiser les podcasts et les images"
             git push origin HEAD:main
           fi
 
@@ -218,7 +301,7 @@ jobs:
           cp banniere.png _site/
           cp data/episodes.json _site/data/
 
-          cp catalogue-images.json _site/data/catalogue_public.json
+          cp catalogue-affichage.json _site/data/catalogue_public.json
 
           if [ -d images ]; then
             cp -R images _site/
