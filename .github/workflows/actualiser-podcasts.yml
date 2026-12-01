@@ -198,7 +198,7 @@ jobs:
       - name: Traiter les posters
         run: python scripts/traiter_posters.py
 
-      - name: Verifier les posters et les fiches
+      - name: Separer les pochettes et les posters
         run: |
           python <<'PY'
           import json
@@ -219,6 +219,11 @@ jobs:
           if len(anciens) != len(nouveaux):
               raise SystemExit("Nombre de fiches modifie")
 
+          posters_auto = 0
+          posters_manuels = 0
+          pochettes_source = 0
+          episodes_finaux = []
+
           for ancien, nouveau in zip(anciens, nouveaux):
 
               a = dict(ancien)
@@ -231,42 +236,81 @@ jobs:
               if a != b:
                   raise SystemExit("Donnees de fiche modifiees")
 
-              if image_originale == image_finale:
-                  continue
+              poster = image_originale or ""
 
-              if image_source != (image_originale or ""):
-                  raise SystemExit("Source originale non conservee")
+              if image_originale != image_finale:
 
-              prefixe = "https://wyndorfff.github.io/"
+                  if image_source != (image_originale or ""):
+                      raise SystemExit("Source originale non conservee")
 
-              if not image_finale or not image_finale.startswith(prefixe):
-                  raise SystemExit("Adresse image incorrecte")
+                  prefixe = "https://wyndorfff.github.io/"
 
-              chemin = Path(image_finale[len(prefixe):])
+                  if not image_finale or not image_finale.startswith(prefixe):
+                      raise SystemExit("Adresse image incorrecte")
 
-              if chemin.parent not in (
-                  Path("images/personnalisees"),
-                  Path("images/posters-auto")
-              ):
-                  raise SystemExit("Dossier image incorrect")
+                  chemin = Path(image_finale[len(prefixe):])
 
-              if chemin.stem != ancien["id"]:
-                  raise SystemExit("Association image incorrecte")
+                  if chemin.parent not in (
+                      Path("images/personnalisees"),
+                      Path("images/posters-auto")
+                  ):
+                      raise SystemExit("Dossier image incorrect")
 
-              if not chemin.is_file():
-                  raise SystemExit("Image introuvable")
+                  if chemin.stem != ancien["id"]:
+                      raise SystemExit("Association image incorrecte")
 
-              if chemin.parent == Path("images/posters-auto"):
+                  if not chemin.is_file():
+                      raise SystemExit("Image introuvable")
 
-                  if ancien.get("podcast") != "premier-visionnement":
-                      raise SystemExit("Decoupage interdit pour ce podcast")
+                  if chemin.parent == Path("images/posters-auto"):
 
-                  if ancien["id"] in proteges:
-                      raise SystemExit("Ancienne image non protegee")
+                      if ancien.get("podcast") != "premier-visionnement":
+                          raise SystemExit("Decoupage interdit pour ce podcast")
 
-          print("Posters valides")
-          print("Fiches conservees :", len(nouveaux))
-          print("Sources originales protegees")
+                      if ancien["id"] in proteges:
+                          raise SystemExit("Ancienne image non protegee")
+
+                      posters_auto += 1
+
+                  else:
+                      posters_manuels += 1
+
+                  poster = image_finale
+
+              else:
+                  pochettes_source += 1
+
+              fiche = dict(ancien)
+              fiche["poster"] = poster
+
+              episodes_finaux.append(fiche)
+
+          resultat = dict(original)
+          resultat["episodes"] = episodes_finaux
+
+          for ancien, final in zip(anciens, episodes_finaux):
+
+              verification = dict(final)
+              verification.pop("poster", None)
+
+              if verification != ancien:
+                  raise SystemExit("Modification interdite de la fiche")
+
+          with open("catalogue-site.json", "w", encoding="utf-8") as f:
+              json.dump(
+                  resultat,
+                  f,
+                  ensure_ascii=False,
+                  indent=2
+              )
+
+          print("===== CATALOGUE FINAL =====")
+          print("Fiches conservees :", len(episodes_finaux))
+          print("Pochettes originales modifiees : 0")
+          print("Posters automatiques :", posters_auto)
+          print("Posters personnalises :", posters_manuels)
+          print("Pochettes source utilisees :", pochettes_source)
+          print("Champs image et poster separes")
           PY
 
       - name: Enregistrer les modifications GitHub
@@ -301,7 +345,7 @@ jobs:
           cp banniere.png _site/
           cp data/episodes.json _site/data/
 
-          cp catalogue-affichage.json _site/data/catalogue_public.json
+          cp catalogue-site.json _site/data/catalogue_public.json
 
           if [ -d images ]; then
             cp -R images _site/
