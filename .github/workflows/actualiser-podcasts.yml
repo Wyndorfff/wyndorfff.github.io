@@ -32,6 +32,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Installer Pillow
+        run: python -m pip install Pillow
+
       - name: Verifier le catalogue permanent
         run: test -s data/catalogue_public.json
 
@@ -83,6 +86,112 @@ jobs:
         run: |
           cp catalogue-stabilise.json data/catalogue_public.json
 
+      - name: Recuperer les pochettes Patreon
+        id: images
+        continue-on-error: true
+        env:
+          PATREON_RSS_URL: ${{ secrets.PATREON_RSS_URL }}
+        run: python scripts/maj_images_patreon.py
+
+      - name: Utiliser les images en reserve si necessaire
+        if: steps.images.outcome == 'failure'
+        run: |
+          echo "::warning::Images Patreon indisponibles. Utilisation de la banque existante."
+
+          python <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          with open("data/catalogue_public.json", encoding="utf-8") as f:
+              catalogue = json.load(f)
+
+          for episode in catalogue["episodes"]:
+
+              if episode.get("image"):
+                  continue
+
+              eid = str(episode.get("id", ""))
+
+              if not re.fullmatch(r"[A-Za-z0-9_-]+", eid):
+                  continue
+
+              image = Path("images/patreon") / (eid + ".jpg")
+
+              if image.is_file():
+                  episode["image"] = (
+                      "https://wyndorfff.github.io/"
+                      + image.as_posix()
+                  )
+
+          with open("catalogue-images.json", "w", encoding="utf-8") as f:
+              json.dump(
+                  catalogue,
+                  f,
+                  ensure_ascii=False,
+                  indent=2
+              )
+          PY
+
+      - name: Verifier le catalogue avec images
+        run: |
+          python <<'PY'
+          import json
+          from pathlib import Path
+
+          with open("data/catalogue_public.json", encoding="utf-8") as f:
+              original = json.load(f)
+
+          with open("catalogue-images.json", encoding="utf-8") as f:
+              enrichi = json.load(f)
+
+          anciens = original["episodes"]
+          nouveaux = enrichi["episodes"]
+
+          if len(anciens) != len(nouveaux):
+              raise SystemExit("Nombre de fiches modifie")
+
+          for ancien, nouveau in zip(anciens, nouveaux):
+
+              if ancien["id"] != nouveau["id"]:
+                  raise SystemExit("Identifiant modifie")
+
+              if ancien.get("image") and ancien["image"] != nouveau.get("image"):
+                  raise SystemExit("Image existante modifiee")
+
+              a = dict(ancien)
+              b = dict(nouveau)
+
+              a.pop("image", None)
+              b.pop("image", None)
+
+              if a != b:
+                  raise SystemExit("Donnees de fiche modifiees")
+
+              if ancien.get("image") != nouveau.get("image"):
+
+                  url = nouveau.get("image", "")
+
+                  attendu = (
+                      "https://wyndorfff.github.io/images/patreon/"
+                      + ancien["id"] + ".jpg"
+                  )
+
+                  if url != attendu:
+                      raise SystemExit("Adresse image non autorisee")
+
+                  fichier = Path("images/patreon") / (
+                      ancien["id"] + ".jpg"
+                  )
+
+                  if not fichier.is_file():
+                      raise SystemExit("Image locale manquante")
+
+          print("Catalogue valide")
+          print("Fiches conservees :", len(nouveaux))
+          print("Images existantes protegees")
+          PY
+
       - name: Enregistrer les modifications GitHub
         run: |
           git config user.name "github-actions[bot]"
@@ -90,10 +199,14 @@ jobs:
 
           git add data/episodes.json data/catalogue_public.json
 
+          if compgen -G 'images/patreon/*.jpg' > /dev/null; then
+            git add images/patreon/*.jpg
+          fi
+
           if git diff --cached --quiet; then
             echo "Aucune modification"
           else
-            git commit -m "Actualiser les catalogues Podbean et Patreon"
+            git commit -m "Actualiser les podcasts et les pochettes"
             git push origin HEAD:main
           fi
 
@@ -104,7 +217,8 @@ jobs:
           cp index.html _site/
           cp banniere.png _site/
           cp data/episodes.json _site/data/
-          cp data/catalogue_public.json _site/data/
+
+          cp catalogue-images.json _site/data/catalogue_public.json
 
           if [ -d images ]; then
             cp -R images _site/
