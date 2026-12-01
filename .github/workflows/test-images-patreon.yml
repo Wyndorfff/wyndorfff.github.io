@@ -1,4 +1,4 @@
-name: Tester les images Patreon
+name: Telecharger les pochettes Patreon
 
 on:
   workflow_dispatch:
@@ -9,115 +9,33 @@ permissions:
 jobs:
   tester:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     steps:
-      - name: Analyser le flux RSS Patreon
+      - name: Recuperer les fichiers
+        uses: actions/checkout@v4
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer Pillow
+        run: python -m pip install Pillow
+
+      - name: Recuperer les images Patreon
         env:
           PATREON_RSS_URL: ${{ secrets.PATREON_RSS_URL }}
-        run: |
-          python3 <<'PY'
-          import os
-          import urllib.request
-          import xml.etree.ElementTree as ET
+        run: python scripts/maj_images_patreon.py
 
-          url = os.environ.get("PATREON_RSS_URL", "")
+      - name: Proteger le catalogue permanent
+        run: git diff --exit-code -- data/
 
-          if not url:
-              raise SystemExit("Secret RSS absent")
-
-          try:
-              req = urllib.request.Request(
-                  url,
-                  headers={"User-Agent": "PremierVisionnement/1.0"}
-              )
-
-              with urllib.request.urlopen(req, timeout=45) as response:
-                  root = ET.fromstring(response.read())
-
-          except Exception as erreur:
-              raise SystemExit(
-                  "Echec de lecture : " + type(erreur).__name__
-              )
-
-          ns = {
-              "itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd",
-              "media": "http://search.yahoo.com/mrss/"
-          }
-
-          channel = root.find("channel")
-
-          if channel is None:
-              raise SystemExit("Flux RSS non reconnu")
-
-          items = channel.findall("item")
-
-          logo = channel.find("itunes:image", ns)
-          logo_url = logo.get("href", "") if logo is not None else ""
-
-          images = set()
-          avec_image = 0
-          sans_image = 0
-          logo_generique = 0
-
-          tests = {
-              "I Play Rocky": "i play rocky",
-              "DOOM 3": "doom 3",
-              "Resident Evil": "resident evil",
-              "Ironheart": "ironheart"
-          }
-
-          resultats = {
-              nom: [0, 0] for nom in tests
-          }
-
-          for item in items:
-              titre = item.findtext("title", "").lower()
-
-              image = item.find("itunes:image", ns)
-              adresse = ""
-
-              if image is not None:
-                  adresse = image.get("href", "")
-
-              if not adresse:
-                  miniature = item.find("media:thumbnail", ns)
-                  if miniature is not None:
-                      adresse = miniature.get("url", "")
-
-              if adresse:
-                  avec_image += 1
-                  images.add(adresse)
-
-                  if adresse == logo_url:
-                      logo_generique += 1
-              else:
-                  sans_image += 1
-
-              for nom, recherche in tests.items():
-                  if recherche in titre:
-                      resultats[nom][0] += 1
-                      if adresse:
-                          resultats[nom][1] += 1
-
-          print("===== RESULTATS =====")
-          print("Episodes trouves :", len(items))
-          print("Episodes avec image :", avec_image)
-          print("Episodes sans image :", sans_image)
-          print("Images distinctes :", len(images))
-          print("Images identiques au logo :", logo_generique)
-
-          print("")
-          print("===== EPISODES TEMOINS =====")
-
-          for nom, valeurs in resultats.items():
-              print(
-                  nom,
-                  "- Episodes :", valeurs[0],
-                  "- Avec image :", valeurs[1]
-              )
-
-          print("")
-          print("Analyse terminee")
-          print("Aucune adresse privee affichee")
-          PY
+      - name: Enregistrer les resultats du test
+        uses: actions/upload-artifact@v4
+        with:
+          name: images-patreon
+          path: |
+            images/patreon/
+            catalogue-images.json
+          retention-days: 3
