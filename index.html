@@ -140,22 +140,26 @@
     .sous-titre { margin: -6px 0 20px; color: var(--secondaire); }
     .barre-outils { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 18px 0; }
     .onglets { display: flex; gap: 8px; flex-wrap: wrap; }
+
     .onglet, .plus {
       cursor: pointer; background: #242838; border: 1px solid #4e5367;
       color: white; border-radius: 9px; padding: 10px 13px;
       font-weight: 700; font: inherit;
     }
+
     .onglet[aria-pressed="true"] { background: #66235d; border-color: var(--mauve); }
     .onglet:hover, .onglet:focus-visible, .plus:hover, .plus:focus-visible { border-color: var(--jaune); }
     .recherche { background: #10131c; color: white; border: 1px solid #62667a; border-radius: 9px; padding: 11px 13px; min-width: 240px; max-width: 100%; font: inherit; }
     .recherche:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
     .etat-catalogue { color: var(--secondaire); margin: 8px 0 20px; }
+
     /* Catalogue visuel : pochettes carrées et liens complémentaires */
     #liste-episodes { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px; }
     .episode { padding: 0; min-height: 0; overflow: hidden; display: block; align-self: start; }
     .episode-lien-image { display: block; position: relative; width: 100%; aspect-ratio: 1 / 1; background: #11141e; text-decoration: none; }
     .episode-lien-image:focus-visible { outline: 3px solid var(--jaune); outline-offset: -3px; }
     .episode-image { display: block; width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+    .episode-titre-secours { position: absolute; top: 0; left: 0; right: 0; padding: 6px 8px; background: rgba(10, 11, 16, .90); color: white; font-size: .78rem; font-weight: bold; line-height: 1.3; text-align: center; overflow-wrap: anywhere; max-height: 46%; overflow: hidden; }
     .episode-sans-image { width: 100%; height: 100%; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--texte); font-weight: bold; }
     .episode-sans-image { background: linear-gradient(145deg, #25203b, #11141e); overflow-wrap: anywhere; padding: 12px 10px 40px; line-height: 1.35; font-size: .9rem; }
     .episode-badges { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: rgba(10, 11, 16, .92); pointer-events: none; }
@@ -177,7 +181,10 @@
     .episode-lien { color: var(--jaune); text-underline-offset: 3px; font-weight: bold; margin-top: 3px; }
     .bouton-plus { text-align: center; padding: 28px 0 0; }
     .plus[hidden] { display: none; }
-    @media (max-width: 600px) { .recherche { width: 100%; } }
+
+    @media (max-width: 600px) {
+      .recherche { width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -217,12 +224,14 @@
     <section id="episodes">
       <h2 class="titre-section">Catalogue des épisodes</h2>
       <p class="sous-titre">Cliquez sur une pochette pour ouvrir l’épisode sur Podbean ou Patreon. Les versions UNCUT sont accessibles par un lien distinct, lorsqu’elles existent.</p>
+
       <div class="barre-outils">
         <div class="onglets" role="group" aria-label="Choisir le podcast">
           <button class="onglet" type="button" data-podcast="tous" aria-pressed="true">Tous</button>
           <button class="onglet" type="button" data-podcast="premier-visionnement" aria-pressed="false">Premier Visionnement</button>
           <button class="onglet" type="button" data-podcast="autopsie-du-jeu-video" aria-pressed="false">Autopsie du Jeu Vidéo</button>
         </div>
+
         <select id="filtre-statut" class="filtre-statut" aria-label="Type d'accès">
           <option value="tous">Tous les accès</option>
           <option value="public">Épisodes publics</option>
@@ -232,11 +241,15 @@
           <option value="uncut">Versions UNCUT</option>
           <option value="commentaire">Commentaires audio</option>
         </select>
+
         <input id="recherche" class="recherche" type="search" aria-label="Rechercher un épisode" placeholder="Rechercher un épisode…">
       </div>
+
       <p class="etat-catalogue" id="etat-catalogue" role="status" aria-live="polite">Chargement du catalogue…</p>
       <div id="liste-episodes" class="grille"></div>
-      <div class="bouton-plus"><button type="button" class="plus" id="voir-plus" hidden>Afficher plus d'épisodes</button></div>
+      <div class="bouton-plus">
+        <button type="button" class="plus" id="voir-plus" hidden>Afficher plus d'épisodes</button>
+      </div>
     </section>
 
     <section id="franchises">
@@ -264,7 +277,11 @@
       <h2 class="titre-section">Patreon</h2>
       <div class="note">
         Les exclusivités, les accès anticipés et les versions UNCUT sont maintenant réunis dans le catalogue. L'accès aux contenus réservés aux membres se fait directement sur Patreon.
-        <p><a class="episode-lien" href="https://www.patreon.com/PremierVisionnement" target="_blank" rel="noopener noreferrer">Visiter notre Patreon</a></p>
+
+        <p>
+          <a class="episode-lien" href="https://www.patreon.com/PremierVisionnement" target="_blank" rel="noopener noreferrer">Visiter notre Patreon</a>
+        </p>
+
         <button type="button" class="plus" id="voir-patreon">Voir les contenus Patreon</button>
       </div>
     </section>
@@ -273,15 +290,20 @@
   <footer>
     Premier Visionnement — Site en construction
   </footer>
+
   <script>
     "use strict";
-    // Affichage local uniquement. GitHub Actions synchronise Podbean et Patreon.
+
+    // Affichage local uniquement.
+    // GitHub Actions synchronise Podbean et Patreon.
+
     const etat = document.getElementById("etat-catalogue");
     const liste = document.getElementById("liste-episodes");
     const recherche = document.getElementById("recherche");
     const plus = document.getElementById("voir-plus");
     const onglets = [...document.querySelectorAll(".onglet")];
     const filtreStatut = document.getElementById("filtre-statut");
+
     let episodes = [];
     let podcastActif = "tous";
     let nombreVisible = 12;
@@ -289,7 +311,9 @@
     function urlPublique(url) {
       try {
         const adresse = new URL(url);
-        return ["http:", "https:"].includes(adresse.protocol) ? adresse.href : "";
+        return ["http:", "https:"].includes(adresse.protocol)
+          ? adresse.href
+          : "";
       } catch {
         return "";
       }
@@ -313,12 +337,17 @@
     }
 
     function versionsUncut(ep) {
-      return publicationsPatreon(ep).filter(p => p.uncut === true && urlPublique(p.lien));
+      return publicationsPatreon(ep).filter(
+        p => p.uncut === true && urlPublique(p.lien)
+      );
     }
 
     function commentaireAudio(ep) {
-      return /commentaires? audio|audio commentary/.test(normaliser(ep.titre)) ||
-        publicationsPatreon(ep).some(p => p.commentaire_audio === true);
+      return /commentaires? audio|audio commentary/.test(
+        normaliser(ep.titre)
+      ) || publicationsPatreon(ep).some(
+        p => p.commentaire_audio === true
+      );
     }
 
     function estPatreon(ep) {
@@ -327,14 +356,28 @@
 
     function correspondStatut(ep, statut) {
       switch (statut) {
-        case "public": return !estPatreon(ep);
-        case "patreon": return estPatreon(ep) || versionsUncut(ep).length > 0 ||
-          publicationsPatreon(ep).some(p => p.public === false);
-        case "exclusif": return estPatreon(ep) && ep.statut === "exclusif";
-        case "acces_anticipe": return estPatreon(ep) && ep.statut === "acces_anticipe";
-        case "uncut": return versionsUncut(ep).length > 0;
-        case "commentaire": return commentaireAudio(ep);
-        default: return true;
+        case "public":
+          return !estPatreon(ep);
+
+        case "patreon":
+          return estPatreon(ep) ||
+            versionsUncut(ep).length > 0 ||
+            publicationsPatreon(ep).some(p => p.public === false);
+
+        case "exclusif":
+          return estPatreon(ep) && ep.statut === "exclusif";
+
+        case "acces_anticipe":
+          return estPatreon(ep) && ep.statut === "acces_anticipe";
+
+        case "uncut":
+          return versionsUncut(ep).length > 0;
+
+        case "commentaire":
+          return commentaireAudio(ep);
+
+        default:
+          return true;
       }
     }
 
@@ -347,108 +390,270 @@
     function carteEpisode(ep) {
       const article = element("article", "carte episode");
       article.dataset.episodeId = ep.id;
+
       const titre = ep.titre || "Épisode sans titre";
       const lien = urlPublique(ep.lien || "");
       const image = urlPublique(ep.image || "");
       const patreon = estPatreon(ep);
       const plateforme = patreon ? "Patreon" : "Podbean";
-      const contenu = lien ? element("a", "episode-lien-image") : element("div", "episode-lien-image");
+
+      const contenu = lien
+        ? element("a", "episode-lien-image")
+        : element("div", "episode-lien-image");
+
       if (lien) lienExterne(contenu, lien);
-      contenu.setAttribute("aria-label", (lien ? "Ouvrir sur " + plateforme + " : " : "Épisode : ") + titre);
+
+      contenu.setAttribute(
+        "aria-label",
+        (lien
+          ? "Ouvrir sur " + plateforme + " : "
+          : "Épisode : ") + titre
+      );
+
       contenu.title = titre;
+
       const badges = element("div", "episode-badges");
-      const ajouterBadge = (classe, texte) => badges.appendChild(element("span", "episode-badge " + classe, texte));
-      if (patreon && ep.statut === "exclusif") ajouterBadge("badge-exclusif", "Patreon exclusif");
-      if (patreon && ep.statut === "acces_anticipe") ajouterBadge("badge-anticipe", "Accès anticipé");
-      if (patreon && versionsUncut(ep).length) ajouterBadge("badge-uncut", "UNCUT");
-      if (commentaireAudio(ep)) ajouterBadge("badge-commentaire", "Commentaire audio");
+
+      const ajouterBadge = (classe, texte) => {
+        badges.appendChild(
+          element("span", "episode-badge " + classe, texte)
+        );
+      };
+
+      if (patreon && ep.statut === "exclusif") {
+        ajouterBadge("badge-exclusif", "Patreon exclusif");
+      }
+
+      if (patreon && ep.statut === "acces_anticipe") {
+        ajouterBadge("badge-anticipe", "Accès anticipé");
+      }
+
+      if (patreon && versionsUncut(ep).length) {
+        ajouterBadge("badge-uncut", "UNCUT");
+      }
+
+      if (commentaireAudio(ep)) {
+        ajouterBadge("badge-commentaire", "Commentaire audio");
+      }
 
       const afficherBadges = () => {
-        if (badges.childElementCount) contenu.appendChild(badges);
+        if (badges.childElementCount) {
+          contenu.appendChild(badges);
+        }
       };
-      const remplacement = () => {
-        contenu.replaceChildren(element("span", "episode-sans-image", titre));
+
+      // Sélection du logo officiel du podcast.
+
+      const logo = ep.podcast === "autopsie-du-jeu-video"
+        ? "images/logos/autopsie-du-jeu-video.jpg"
+        : "images/logos/premier-visionnement.png";
+
+      // Dernier recours si le logo est lui aussi inaccessible.
+
+      const remplacementTexte = () => {
+        contenu.replaceChildren(
+          element("span", "episode-sans-image", titre)
+        );
+
         afficherBadges();
       };
-      if (image) {
+
+      // Affichage d'une pochette ou du logo de secours.
+
+      const afficherImage = (src, secours, enCasErreur) => {
         const img = element("img", "episode-image");
-        img.src = image;
+
         img.alt = titre;
         img.loading = "lazy";
-        img.addEventListener("error", remplacement, { once: true });
-        contenu.appendChild(img);
+
+        img.addEventListener(
+          "error",
+          enCasErreur,
+          { once: true }
+        );
+
+        contenu.replaceChildren(img);
+
+        if (secours) {
+          contenu.appendChild(
+            element("span", "episode-titre-secours", titre)
+          );
+        }
+
         afficherBadges();
+
+        img.src = src;
+      };
+
+      const remplacementLogo = () => {
+        afficherImage(logo, true, remplacementTexte);
+      };
+
+      if (image) {
+        afficherImage(image, false, remplacementLogo);
       } else {
-        remplacement();
+        remplacementLogo();
       }
+
       article.appendChild(contenu);
 
-      // Une fiche publique reste cliquable vers Podbean. Les versions intégrales
-      // et les autres publications réservées ont leurs propres liens Patreon.
+      // Une fiche publique reste cliquable vers Podbean.
+      // Les versions intégrales et autres publications
+      // réservées ont leurs propres liens Patreon.
+
       const complements = element("div", "episode-complements");
       const liensVus = new Set([lien]);
-      const ajouts = publicationsPatreon(ep).filter(p => p.uncut === true || (!patreon && p.public === false));
-      ajouts.sort((a, b) => Number(b.uncut === true) - Number(a.uncut === true));
+
+      const ajouts = publicationsPatreon(ep).filter(
+        p => p.uncut === true ||
+          (!patreon && p.public === false)
+      );
+
+      ajouts.sort(
+        (a, b) => Number(b.uncut === true) -
+          Number(a.uncut === true)
+      );
+
       for (const p of ajouts) {
         const destination = urlPublique(p.lien);
-        if (!destination || liensVus.has(destination)) continue;
+
+        if (!destination || liensVus.has(destination)) {
+          continue;
+        }
+
         liensVus.add(destination);
-        const libelle = p.uncut === true ? "UNCUT sur Patreon" : "Autre publication Patreon";
+
+        const libelle = p.uncut === true
+          ? "UNCUT sur Patreon"
+          : "Autre publication Patreon";
+
         const a = element("a", "", libelle);
+
         lienExterne(a, destination);
-        a.setAttribute("aria-label", libelle + " : " + titre);
+
+        a.setAttribute(
+          "aria-label",
+          libelle + " : " + titre
+        );
+
         complements.appendChild(a);
       }
-      if (complements.childElementCount) article.appendChild(complements);
+
+      if (complements.childElementCount) {
+        article.appendChild(complements);
+      }
+
       return article;
     }
 
     function afficher() {
       const q = normaliser(recherche.value.trim());
+
       const filtres = episodes.filter(ep =>
-        (podcastActif === "tous" || ep.podcast === podcastActif) &&
+        (podcastActif === "tous" ||
+          ep.podcast === podcastActif) &&
+
         correspondStatut(ep, filtreStatut.value) &&
-        (!q || normaliser([ep.titre, ep.description, ...(ep.categories_rss || [])].join(" ")).includes(q))
+
+        (!q || normaliser([
+          ep.titre,
+          ep.description,
+          ...(ep.categories_rss || [])
+        ].join(" ")).includes(q))
       );
-      liste.replaceChildren(...filtres.slice(0, nombreVisible).map(carteEpisode));
+
+      liste.replaceChildren(
+        ...filtres.slice(0, nombreVisible).map(carteEpisode)
+      );
+
       if (!episodes.length) {
-        etat.textContent = "Le catalogue attend sa première synchronisation automatique sur GitHub.";
+        etat.textContent =
+          "Le catalogue attend sa première synchronisation automatique sur GitHub.";
       } else {
-        etat.textContent = `${filtres.length} épisode(s) trouvé(s) — ${episodes.length} au catalogue.`;
+        etat.textContent =
+          `${filtres.length} épisode(s) trouvé(s) — ${episodes.length} au catalogue.`;
       }
+
       plus.hidden = filtres.length <= nombreVisible;
     }
 
-    onglets.forEach(btn => btn.addEventListener("click", () => {
-      podcastActif = btn.dataset.podcast;
-      nombreVisible = 12;
-      onglets.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-      afficher();
-    }));
-    recherche.addEventListener("input", () => { nombreVisible = 12; afficher(); });
-    plus.addEventListener("click", () => { nombreVisible += 12; afficher(); });
+    onglets.forEach(btn => {
+      btn.addEventListener("click", () => {
+        podcastActif = btn.dataset.podcast;
+        nombreVisible = 12;
 
-    filtreStatut.addEventListener("change", () => { nombreVisible = 12; afficher(); });
-    document.getElementById("voir-patreon").addEventListener("click", () => {
-      podcastActif = "tous";
-      onglets.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.podcast === "tous")));
-      recherche.value = "";
-      filtreStatut.value = "patreon";
-      nombreVisible = 12;
-      afficher();
-      document.getElementById("episodes").scrollIntoView();
+        onglets.forEach(b => {
+          b.setAttribute(
+            "aria-pressed",
+            String(b === btn)
+          );
+        });
+
+        afficher();
+      });
     });
 
-    fetch("data/catalogue_public.json", { cache: "no-store" })
-      .then(rep => { if (!rep.ok) throw new Error("HTTP " + rep.status); return rep.json(); })
+    recherche.addEventListener("input", () => {
+      nombreVisible = 12;
+      afficher();
+    });
+
+    plus.addEventListener("click", () => {
+      nombreVisible += 12;
+      afficher();
+    });
+
+    filtreStatut.addEventListener("change", () => {
+      nombreVisible = 12;
+      afficher();
+    });
+
+    document.getElementById("voir-patreon")
+      .addEventListener("click", () => {
+        podcastActif = "tous";
+
+        onglets.forEach(b => {
+          b.setAttribute(
+            "aria-pressed",
+            String(b.dataset.podcast === "tous")
+          );
+        });
+
+        recherche.value = "";
+        filtreStatut.value = "patreon";
+        nombreVisible = 12;
+
+        afficher();
+
+        document.getElementById("episodes").scrollIntoView();
+      });
+
+    fetch("data/catalogue_public.json", {
+      cache: "no-store"
+    })
+      .then(rep => {
+        if (!rep.ok) {
+          throw new Error("HTTP " + rep.status);
+        }
+
+        return rep.json();
+      })
       .then(data => {
-        if (!Array.isArray(data.episodes)) throw new Error("Catalogue invalide");
-        episodes = data.episodes.slice().sort((a, b) =>
-          (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+        if (!Array.isArray(data.episodes)) {
+          throw new Error("Catalogue invalide");
+        }
+
+        episodes = data.episodes.slice().sort(
+          (a, b) =>
+            (Date.parse(b.date) || 0) -
+            (Date.parse(a.date) || 0)
+        );
+
         afficher();
       })
       .catch(() => {
-        etat.textContent = "Catalogue non disponible pour l'instant. Il apparaîtra après la première synchronisation GitHub.";
+        etat.textContent =
+          "Catalogue non disponible pour l'instant. Il apparaîtra après la première synchronisation GitHub.";
       });
   </script>
 </body>
