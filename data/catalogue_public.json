@@ -2,6 +2,30 @@
   "version": 1,
   "episodes": [
     {
+      "id": "38fb1126cae1eaf9b7ef2cda",
+      "podcast": "premier-visionnement",
+      "podcast_nom": "Premier Visionnement",
+      "titre": "Dune 2021- Dune",
+      "date": "2026-11-30T23:00:00+00:00",
+      "description": "Épisode 2 de la rétrospective Dune, Dune, sorti en 2021 et réalisé par Denis Villeneuve. Rendez-vous sur le site du podcast PREMIERVISIONNEMENT.COM pour accéder facilement à toutes les autres rétrospectives couvertes par le podcast. Liens du podcast: Épisode 2 — Dune (2021): https://www.premiervisionnement.com/podcasts Playlist musicale: https://open.spotify.com/playlist/43WS0oy4ytOVjE4mxGq1mf?si=0dba5df83ecf4b42 Feed RSS: https://anchor.fm/s/590d508/podcast/rss Facebook: https://www.facebook.com/premiervisionnement/ Twitter: @visionnement Le podcast est disponible sur la plupart des distributeurs de baladodiffusion. Bonne écoute!",
+      "lien": "https://premiervisionnement.podbean.com/e/dune-2021-dune/",
+      "audio": "https://mcdn.podbean.com/mf/web/crybr956cav4w3yz/Premier_Visionnement_706-_Dune_20219qkrm.mp3",
+      "image": "https://pbcdn1.podbean.com/imglogo/ep-logo/pbblog3229501/02_Logo_Dune_17yrct.png",
+      "categories_rss": [],
+      "patreon": [
+        {
+          "id": "176196539",
+          "lien": "https://www.patreon.com/PremierVisionnement/posts/dune-2021-dune-176196539",
+          "public": true,
+          "uncut": false,
+          "commentaire_audio": false
+        }
+      ],
+      "id_podbean": "38fb1126cae1eaf9b7ef2cda",
+      "source": "podbean",
+      "statut": "public"
+    },
+    {
       "id": "61c5252243edf0fa045244fe",
       "podcast": "premier-visionnement",
       "podcast_nom": "Premier Visionnement",
