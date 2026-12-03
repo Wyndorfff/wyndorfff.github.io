@@ -2,6 +2,18 @@
   "version": 1,
   "episodes": [
     {
+      "id": "927ab23f9b63794dbbae881c",
+      "podcast": "premier-visionnement",
+      "podcast_nom": "Premier Visionnement",
+      "titre": "MCU 2022- She-Hulk: Avocate",
+      "date": "2026-12-03T11:00:00+00:00",
+      "description": "Épisode 37 sur l'Univers Cinématographique de Marvel, She-Hulk, diffusé en 2022. Rendez-vous sur le site du podcast PREMIERVISIONNEMENT.COM pour accéder facilement à toutes les autres rétrospectives couvertes par le podcast. Liens du podcast: Épisode: https://www.premiervisionnement.com/podcasts Playlist musicale: https://open.spotify.com/playlist/43WS0oy4ytOVjE4mxGq1mf?si=0dba5df83ecf4b42 feed rss: https://anchor.fm/s/590d508/podcast/rss Facebook: https://www.facebook.com/premiervisionnement/ Twitter: @visionnement Le podcast est disponible sur la plupart des distributeurs de balado-diffusion. Bonne écoute!",
+      "lien": "https://premiervisionnement.podbean.com/e/mcu-2022-she-hulk-avocate/",
+      "audio": "https://mcdn.podbean.com/mf/web/5i9tmvbrpz25xhha/Premier_Visionnement_707-_She-Hulk62qk8.mp3",
+      "image": "https://pbcdn1.podbean.com/imglogo/ep-logo/pbblog3229501/37_She-Hulkb232j.png",
+      "categories_rss": []
+    },
+    {
       "id": "38fb1126cae1eaf9b7ef2cda",
       "podcast": "premier-visionnement",
       "podcast_nom": "Premier Visionnement",
