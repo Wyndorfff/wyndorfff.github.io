@@ -17713,6 +17713,29 @@
           "commentaire_audio": false
         }
       ]
+    },
+    {
+      "id": "patreon-177001712",
+      "podcast": "premier-visionnement",
+      "podcast_nom": "Premier Visionnement",
+      "titre": "MCU 2025- Les 4 Fantastiques",
+      "date": "2026-12-02T23:00:06.000+00:00",
+      "description": "",
+      "lien": "https://www.patreon.com/PremierVisionnement/posts/mcu-2025-les-4-177001712",
+      "audio": "",
+      "image": "",
+      "categories_rss": [],
+      "source": "patreon",
+      "statut": "acces_anticipe",
+      "patreon": [
+        {
+          "id": "177001712",
+          "lien": "https://www.patreon.com/PremierVisionnement/posts/mcu-2025-les-4-177001712",
+          "public": false,
+          "uncut": false,
+          "commentaire_audio": false
+        }
+      ]
     }
   ]
 }
