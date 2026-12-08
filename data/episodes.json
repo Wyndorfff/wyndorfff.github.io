@@ -2,6 +2,18 @@
   "version": 1,
   "episodes": [
     {
+      "id": "198d04933245c6f68680ba3f",
+      "podcast": "premier-visionnement",
+      "podcast_nom": "Premier Visionnement",
+      "titre": "Dune 2024- Dune : Deuxième partie",
+      "date": "2026-12-07T23:00:00+00:00",
+      "description": "Épisode 3 de la rétrospective Dune, Dune : Deuxième partie, sorti en 2024 et réalisé par Denis Villeneuve. Rendez-vous sur le site du podcast PREMIERVISIONNEMENT.COM pour accéder facilement à toutes les autres rétrospectives couvertes par le podcast. Liens du podcast: Épisode 3 — Dune : Deuxième partie: https://www.premiervisionnement.com/podcasts Playlist musicale: https://open.spotify.com/playlist/43WS0oy4ytOVjE4mxGq1mf?si=0dba5df83ecf4b42 Feed RSS: https://anchor.fm/s/590d508/podcast/rss Facebook: https://www.facebook.com/premiervisionnement/ Twitter: @visionnement Le podcast est disponible sur la plupart des distributeurs de baladodiffusion. Bonne écoute!",
+      "lien": "https://premiervisionnement.podbean.com/e/dune-2024-dune-deuxieme-partie/",
+      "audio": "https://mcdn.podbean.com/mf/web/hstrifaimt6nxwx4/Premier_Visionnement_709-_Dune_28mv6y.mp3",
+      "image": "https://pbcdn1.podbean.com/imglogo/ep-logo/pbblog3229501/03_Logo_Dune_2834vt.png",
+      "categories_rss": []
+    },
+    {
       "id": "927ab23f9b63794dbbae881c",
       "podcast": "premier-visionnement",
       "podcast_nom": "Premier Visionnement",
