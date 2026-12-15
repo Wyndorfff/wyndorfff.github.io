@@ -2,6 +2,18 @@
   "version": 1,
   "episodes": [
     {
+      "id": "32e2be0d867f5604886ec5e9",
+      "podcast": "premier-visionnement",
+      "podcast_nom": "Premier Visionnement",
+      "titre": "Dune 2024- Dune : Prophecy saison 1",
+      "date": "2026-12-14T23:00:00+00:00",
+      "description": "Épisode 4 de la rétrospective Dune, Dune: Prophecy — Saison 1, diffusée en 2024 et développée par Diane Ademu-John et Alison Schapker. Rendez-vous sur le site du podcast PREMIERVISIONNEMENT.COM pour accéder facilement à toutes les autres rétrospectives couvertes par le podcast. Liens du podcast: https://www.premiervisionnement.com/podcasts Playlist musicale: https://open.spotify.com/playlist/43WS0oy4ytOVjE4mxGq1mf?si=0dba5df83ecf4b42 Feed RSS: https://anchor.fm/s/590d508/podcast/rss Facebook: https://www.facebook.com/premiervisionnement/ Twitter: @visionnement Le podcast est disponible sur la plupart des distributeurs de baladodiffusion. Bonne écoute!",
+      "lien": "https://premiervisionnement.podbean.com/e/dune-2024-dune-prophecy-saison-1/",
+      "audio": "https://mcdn.podbean.com/mf/web/8ethx3qjp85vz973/Premier_Visionnement_711-_Dune_Prophecy7l1iy.mp3",
+      "image": "https://pbcdn1.podbean.com/imglogo/ep-logo/pbblog3229501/04_Logo_Prophecybn40w.png",
+      "categories_rss": []
+    },
+    {
       "id": "198d04933245c6f68680ba3f",
       "podcast": "premier-visionnement",
       "podcast_nom": "Premier Visionnement",
