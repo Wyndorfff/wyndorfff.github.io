@@ -17808,6 +17808,29 @@
           "commentaire_audio": false
         }
       ]
+    },
+    {
+      "id": "patreon-178453277",
+      "podcast": "premier-visionnement",
+      "podcast_nom": "Premier Visionnement",
+      "titre": "MCU 2026- VisionQuest",
+      "date": "2026-12-16T23:00:09.000+00:00",
+      "description": "",
+      "lien": "https://www.patreon.com/PremierVisionnement/posts/mcu-2026-178453277",
+      "audio": "",
+      "image": "",
+      "categories_rss": [],
+      "source": "patreon",
+      "statut": "acces_anticipe",
+      "patreon": [
+        {
+          "id": "178453277",
+          "lien": "https://www.patreon.com/PremierVisionnement/posts/mcu-2026-178453277",
+          "public": false,
+          "uncut": false,
+          "commentaire_audio": false
+        }
+      ]
     }
   ]
 }
