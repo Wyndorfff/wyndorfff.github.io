@@ -2,6 +2,21 @@
   "version": 1,
   "episodes": [
     {
+      "id": "bc8035d1b082f5bf70db7664",
+      "podcast": "premier-visionnement",
+      "podcast_nom": "Premier Visionnement",
+      "titre": "MCU 2022- Les Gardiens de la Galaxie: Joyeuses Fêtes",
+      "date": "2026-12-18T11:00:00+00:00",
+      "description": "Épisode bonus de la rétrospective sur l’Univers Cinématographique de Marvel, consacré à Les Gardiens de la Galaxie : Joyeuses Fêtes (The Guardians of the Galaxy Holiday Special), diffusé en 2022 et réalisé par James Gunn. Rendez-vous sur le site du podcast PREMIERVISIONNEMENT.COM pour accéder facilement à toutes les autres rétrospectives couvertes par le podcast. Liens du podcast: https://www.premiervisionnement.com/podcasts Playlist musicale: https://open.spotify.com/playlist/43WS0oy4ytOVjE4mxGq1mf?si=0dba5df83ecf4b42 Feed RSS: https://anchor.fm/s/590d508/podcast/rss Facebook: https://www.facebook.com/premiervisionnement/ Twitter: @visionnement Le podcast est disponible sur la plupart des distributeurs de baladodiffusion. Bonne écoute!",
+      "lien": "https://premiervisionnement.podbean.com/e/mcu-2022-les-gardiens-de-la-galaxie-joyeuses-fetes/",
+      "audio": "https://mcdn.podbean.com/mf/web/hi7v3u76pawa4dsz/Premier_Visionnement_712-_GotG_Holiday_Specialbeekd.mp3",
+      "image": "https://pbcdn1.podbean.com/imglogo/ep-logo/pbblog3229501/57_Bonus_Guardians_Holiday_Specialag3vw.png",
+      "categories_rss": [],
+      "id_podbean": "bc8035d1b082f5bf70db7664",
+      "source": "podbean",
+      "statut": "public"
+    },
+    {
       "id": "32e2be0d867f5604886ec5e9",
       "podcast": "premier-visionnement",
       "podcast_nom": "Premier Visionnement",
