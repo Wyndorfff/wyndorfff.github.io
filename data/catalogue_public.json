@@ -12,6 +12,15 @@
       "audio": "https://mcdn.podbean.com/mf/web/hi7v3u76pawa4dsz/Premier_Visionnement_712-_GotG_Holiday_Specialbeekd.mp3",
       "image": "https://pbcdn1.podbean.com/imglogo/ep-logo/pbblog3229501/57_Bonus_Guardians_Holiday_Specialag3vw.png",
       "categories_rss": [],
+      "patreon": [
+        {
+          "id": "178455727",
+          "lien": "https://www.patreon.com/PremierVisionnement/posts/mcu-2022-les-de-178455727",
+          "public": true,
+          "uncut": false,
+          "commentaire_audio": false
+        }
+      ],
       "id_podbean": "bc8035d1b082f5bf70db7664",
       "source": "podbean",
       "statut": "public"
